@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>群雄策 · 方案编辑器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#242f2c;font:15px/1.55 "Microsoft YaHei",sans-serif}main,header>div{width:min(1180px,94%);margin:auto}header{background:#143d38;color:#fffaf0;padding:22px 0;border-bottom:3px solid #b59760}header>div,.row,nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header small{color:#e4cda0;letter-spacing:2px}h1,h2,h3{margin:0;font-family:SimSun,serif}h1{font-size:30px}h2{font-size:21px}h3{margin:22px 0 8px;color:#794530}button,select,input{font:inherit;color:inherit;border:1px solid #c7cdc6;border-radius:5px;padding:8px 12px;background:#fff}button{cursor:pointer;color:#13493e;font-weight:600}button:hover{border-color:#287364;background:#edf5ef}button:disabled{opacity:.6;cursor:default}.save{background:#b44a30;border-color:#b44a30;color:white}.save:hover{background:#90341f}.push{margin-left:auto}.bar{padding:14px 0;position:sticky;top:0;background:#f6f3eb;z-index:1}.bar input{flex:1;min-width:160px}.bar select{max-width:240px}nav{margin:18px 0 4px}nav button{border-radius:20px;padding:5px 15px}nav .on{background:#194e45;color:white;border-color:#194e45}small,p{color:#5d6c65}p{margin:5px 0;font-size:14px}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}article,details{background:#fffef9;padding:17px;border:1px solid #e1ded2;border-radius:8px;min-width:0}article.changed{border-left:4px solid #b44a30}article input{width:112px}article select,article input{margin-left:auto}article small{overflow-wrap:anywhere}strong{font-size:16px}#status{color:#803b21;overflow-wrap:anywhere}#status:empty{display:none}details{margin-top:16px}summary{cursor:pointer;color:#195247;font-weight:bold}#inputs{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));margin:12px 0}label{display:flex;align-items:center;justify-content:space-between}label input{width:90px}label input[type=checkbox]{width:18px;height:18px}#result{white-space:pre-wrap;margin:10px 0;font-weight:bold;color:#15554a}footer{margin:30px 0;color:#58675d}button.reset{padding:2px 7px;font-size:13px}.id{font:12px monospace;color:#728079}#summary{padding:0 0 6px}@media(max-width:760px){section{grid-template-columns:1fr}.push{margin-left:0}header>div>div{width:100%}.bar{position:static}.bar select{max-width:100%}article .row{gap:6px}h1{font-size:24px}}
+</style>
+<header><div><div><small>群雄策　 /　3.17　R4</small><h1>方案编辑器</h1></div>
+<button class="push" id="base">随包方案</button><button id="open">打开方案或个性表</button><input id="file" type="file" accept=".ckyai,.ini" hidden>
+<button class="save" id="save" disabled>导出副本</button></div></header>
+<main><details id="lab"><summary>规则试算　·　阵形、征兵、暴击与外交冷却</summary>
+<p>使用当前参数试算。阵形采用 ACT1 意向编号，不检查是否学会。距离 −1 表示未知。编号 0 表示暂不选择，1 为鱼鳞，5 为鹤翼。外交试算按 DL3 的 180 天拒绝冷却，与“外交失败记忆天数”选项分开。爵位 1 为皇帝，9 为无爵位，10 为天公将军。</p>
+<div id="inputs"></div><button id="calc">按当前方案试算</button><div id="result" role="status"></div></details>
+<nav id="nav"></nav><div class="bar"><input id="search" type="search" placeholder="搜索全部分类的名称、说明或 ID" aria-label="搜索参数">
+<select id="section" aria-label="分组"></select><button id="modified">只看改动</button><button id="reset">撤销全部改动</button></div>
+<div id="status" role="alert"></div><div id="summary"></div><div id="cards"></div>
+<footer>仅在本机处理。导出文件后请自行保留原方案。个性表仅列出能识别的现有绑定，可改数值，保留原条件和其他行。关闭终端将结束本次服务。</footer></main>
+<script>
+const $=id=>document.getElementById(id)
+const el=(tag,text,cls)=>{let n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+let doc={File:'',INI:false},source='',all=[],cat='',changes={},modified=false
+const example={Ability:['战法能力',97,0,1000],Control:['控制力',80,0,500],Cities:['直辖城数',13,0,51],Rank:['爵位序号',9,1,10],Current:['本城兵力',20000],Total:['势力兵力',140000],Capacity:['本城上限',80000],Days:['拒绝后天数',30],Distance:['最近敌距',8,-1,500],Fight:['已交战',false],Army:['与敌军交战',false],Fort:['与城关交战',false],Target:['目标为敌城关',false]}
+for(let [k,[title,v,min=0,max=500000000]] of Object.entries(example)){
+ let label=el('label',title),x=el('input');x.id=k
+ if(typeof v==='boolean'){x.type='checkbox';x.checked=v}else{x.type='number';x.min=min;x.max=max;x.value=v;x.required=true}
+ x.oninput=()=>$('result').textContent='';label.append(x);$('inputs').append(label)
+}
+const message=t=>$('status').textContent=t
+async function api(Operation,d=doc,Changes=changes,Example={}){
+ let r=await fetch('/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d,Changes,Example,Operation})})
+ if(!r.ok)throw Error(await r.text());return Operation==='export'?r.blob():r.json()
+}
+function clearOK(){return !Object.keys(changes).length||confirm('放弃尚未导出的改动？')}
+async function load(d,name){
+ try{let data=await api('open',d,{});if(!clearOK())return
+ doc=d;all=data;source=name;cat='';changes={};modified=false;$('search').value='';$('lab').hidden=d.INI;$('result').textContent='';$('save').disabled=false;message('');filters()
+ }catch(e){message(e.message)}
+}
+function filters(){
+ let nav=$('nav');nav.replaceChildren()
+ for(let key of ['',...new Set(all.map(x=>x.category))]){
+ let b=el('button',(key||'全部')+' · '+all.filter(x=>!key||key===x.category).length,key===cat?'on':'')
+ b.onclick=()=>{cat=key;$('search').value='';filters()};nav.append(b)}
+ let s=$('section');s.replaceChildren(new Option('全部分组',''))
+ for(let k of new Set(all.filter(x=>!cat||cat===x.category).map(x=>x.section)))s.add(new Option(k,k))
+ render()
+}
+function summary(){
+ $('summary').textContent=source+'　·　显示 '+document.querySelectorAll('article').length+' / '+all.length+' 项　·　已改 '+Object.keys(changes).length+' 项'
+ $('modified').textContent=modified?'显示未改项和改动':'只看改动'
+}
+function render(){
+ let q=$('search').value.toLowerCase().trim(),group=$('section').value,cards=$('cards');cards.replaceChildren()
+ let section,last=''
+ for(let x of all){
+ if(cat&&x.category!==cat||group&&x.section!==group||modified&&!Object.hasOwn(changes,x.id)||q&&![x.label,x.description,x.section,x.id].join(' ').toLowerCase().includes(q))continue
+ let title=x.category+'　/　'+x.section
+ if(last!==title){last=title;section=el('section');cards.append(el('h3',title),section)}
+ let card=el('article'),row=el('div',undefined,'row'),isBool=x.type==='bool',input=el(isBool?'select':'input')
+ let value=Object.hasOwn(changes,x.id)?changes[x.id]:x.current
+ if(isBool){input.add(new Option('启用','true'));input.add(new Option('关闭','false'))}
+ else{input.type='number';input.required=true;if(x.min!=null)input.min=x.min;if(x.max!=null)input.max=x.max}
+ input.value=value??'';input.disabled=x.apply_mode==='fixed';input.setAttribute('aria-label',x.label)
+ let reset=el('button','还原','reset');reset.disabled=input.disabled;reset.onclick=()=>{input.value=x.current;input.oninput();if(modified)render()}
+ card.classList.toggle('changed',Object.hasOwn(changes,x.id))
+ input.oninput=()=>{let v=isBool?input.value==='true':input.value===''?null:Number(input.value)
+ if(v===x.current)delete changes[x.id];else changes[x.id]=v
+ card.classList.toggle('changed',v!==x.current);message('');$('result').textContent='';summary()}
+ row.append(el('strong',x.label),input,reset)
+ let hint=isBool?(x.current?'启用':'关闭'):x.current+(x.unit||'')
+ if(!isBool&&x.min!=null)hint+='　范围 '+x.min+' ～ '+x.max
+ card.append(row,el('small','打开时 '+hint+(input.disabled?'　固定值':'')),el('p',x.description||''),el('small',x.id,'id'));section.append(card)
+ }
+ summary();if(!cards.childElementCount)cards.append(el('p','没有匹配项，请切换分组或清空搜索。'))
+}
+$('section').onchange=render;$('search').oninput=()=>{if(cat||$('section').value){cat='';filters()}else render()}
+$('modified').onclick=()=>{modified=!modified;render()}
+$('reset').onclick=()=>{if(clearOK()){changes={};modified=false;message('');$('result').textContent='';render()}}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ let f=e.target.files[0];e.target.value='';if(!f)return
+ if(!f.size||f.size>2097152)return message('请选择非空且不超过 2 MiB 的文件')
+ let reader=new FileReader();reader.onload=()=>load({File:reader.result.split(',')[1],INI:/\.ini$/i.test(f.name)},f.name)
+ reader.onerror=()=>message('文件读取失败');reader.readAsDataURL(f)
+}
+$('base').onclick=()=>load({File:'',INI:false},'随包默认方案')
+$('calc').onclick=async()=>{let ex={};for(let k in example){let n=$(k);if(!n.reportValidity())return;ex[k]=n.type==='checkbox'?n.checked:Number(n.value)}
+ try{let r=await api('preview',doc,changes,ex);$('result').textContent=Object.entries(r).map(([k,v])=>k+'　'+v).join('\n')}catch(e){$('result').textContent=e.message}}
+$('save').onclick=async()=>{
+ let a=el('a');a.download=doc.INI?'CKY_personality_effects-edited.ini':'QXC-3.17-edited.ckyai'
+ try{a.href=URL.createObjectURL(await api('export'));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);message('已生成副本，请检查下载目录。')}catch(e){message(e.message)}
+}
+$('base').click()
+</script></html>
