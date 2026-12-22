@@ -1,33 +1,34 @@
-# 群雄策 · 独立模块源码
+# 群雄策 · 社区开发版
 
-**3.17 / S3170.1-R4 · 社区审阅稿 · 尚未授权发布**
+**基于 MOD 3.17 / S3170.1-R4　｜　私有审阅稿　｜　尚未授予公开分发许可**
 
-《群雄策》是围绕《三国志14》制作的玩家 MOD。这份工程从历史代码中整理出四个 Go 包，可以在没有游戏、存档和素材的环境中学习规则、复现计算和运行测试。它无法生成完整修改器或游戏安装包。
+本仓库能编译一套独立的方案编辑器。开发者可以调整 AI、内政、人事、战斗、外交和个性数值，导出 3.17 参数方案或编辑过的个性表，并用离线测试验证结果。完整修改器、游戏进程接入、游戏本体、剧本数据和原版素材不在仓库内。
 
-想先看一条规则，可以打开 [两个计算示例](rules/example_test.go)。能力值为 50 的委任军团，在默认配置下，军务效率是 80%，内政效率是 60%。两者使用了不同的保底值。
+## 三步试用
 
-| 目录 | 能复现的内容 | 从哪里读起 |
-|---|---|---|
-| [rules](rules/) | 军团直辖上限、超限扣减、都督军务和内政效率、战法暴击率 | [示例](rules/example_test.go) · [边界测试](rules/corps_test.go) |
-| [weatherui](weatherui/) | 天气状态切换、读档静默恢复、提示动画和布局指令 | [状态测试](weatherui/weather_test.go) |
-| [audio](audio/) | 音量百分比和 16 位 PCM WAV 增益 | [小样本测试](audio/gain_test.go) |
-| [bitmapjobs](bitmapjobs/) | 重复位图请求合并、异步通知和缓存淘汰 | [队列测试](bitmapjobs/worker_test.go) |
+在仓库根目录使用 Go 1.23.12，只有标准库依赖。Windows 64 位上依次运行以下命令。
 
-## 编译与验证
-
-使用 Go 1.23 系列，整理时在 Windows 64 位、Go 1.23.12 下验证。解压后进入含有 `go.mod` 的目录，依次运行以下命令。所有依赖均来自 Go 标准库。
-
-```sh
-go version
-go build ./...
-go vet ./...
-go test -count=1 -v ./...
+```powershell
+go test -count=1 ./...
+go build -trimpath -o QXC-Studio.exe ./studio
+.\QXC-Studio.exe
 ```
 
-四个包均应显示 `ok`。这里编译的是库，成功时不会在根目录生成 EXE。只看军团和暴击示例可运行 `go test -v ./rules -run Example`。若找不到主模块，请先确认工作目录中能看到 `go.mod`。
+打开终端里显示的本机网址，保持终端开启。搜索「电脑金钱基础倍率」，将 250 改为 280，点「导出副本」。重新打开导出的文件，确认显示 280。退出时按 Ctrl+C。直接运行 `go run ./studio` 也可以启动编辑器。
 
-## 项目边界
+## 从哪儿修改
 
-天气模块输出绘制指令，未提供贴图和渲染器。音量测试在内存中构造短音频。战法模块仅计算暴击概率，不执行战法。项目没有游戏接入、编辑器、剧本、原版素材、个人配置、完整 AI 或修改器前端。
+| 目标 | 入口 | 验证 |
+|---|---|---|
+| 调整原版 MOD 参数 | [方案编辑器](studio/README.md) | 导出 .ckyai 后再打开，核对修改项 |
+| AI 变阵倾向、外交拒绝冷却 | [独立策略函数](studio/policy.go) | 修改后运行 TestPolicy，重新编译试算 |
+| 叛乱、拥立、继承、共事 | [规则表](studio/politics.json) · [政治校验](studio/r4_political_rule_config.go) | 分档、上下限与联动值校验 |
+| AI、内政、招募及人事参数 | [注册表](studio/r4_parameter_registry.go) · [方案结构](studio/r4_settings.go) | TestEveryEditableField 与 TestRoundTrip |
+| 个性扩展数值 | [效果定义](studio/effects.json) · [INI 读写](studio/traits.go) | 打开自有个性表，另存并比较 |
+| 界面和导入导出 | [界面](studio/editor.html) · [服务](studio/main.go) · [配置包](studio/bundle.go) | TestLocalEditor、TestArchiveLimits |
+| 军团效率、直辖城数、战法暴击 | [规则包](rules/) · [两个示例](rules/example_test.go) | go test -v ./rules |
+| 天气、声音与缓存 | [天气](weatherui/) · [音量](audio/) · [位图队列](bitmapjobs/) | 原有三个包的单元测试 |
 
-见 [更新与已知问题](HISTORY.md) 和 [署名与维护](NOTICE.md)。原作者不承诺维护本分支。
+**区分参数和算法。** 编辑已有参数导出的文件供原版相应功能读取。修改本仓库中的 Go 算法只会改变这个独立程序或调用这些库的其他程序。原版游戏不会自动执行你改过的 Go 代码。游戏内效果仍需持有匹配版本的维护者另行验证。
+
+[开发与接手指南](studio/README.md) · [版本与未决问题](HISTORY.md) · [署名与维护](NOTICE.md)

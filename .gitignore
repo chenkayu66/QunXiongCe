@@ -1,0 +1,11 @@
+*.exe
+*.dll
+*.ckyai
+*.ini
+*.s14
+*.zip
+*.log
+*.bak
+/build/
+/dist/
+.DS_Store
