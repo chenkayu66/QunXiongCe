@@ -9,3 +9,8 @@
 /build/
 /dist/
 .DS_Store
+
+*.csv
+*.sav
+*.S14
+/author/
