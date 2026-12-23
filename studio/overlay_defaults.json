@@ -1,0 +1,101 @@
+{
+  "animationSpeed": 0.7,
+  "combatPromptOffsetX": 0,
+  "combatPromptOffsetY": 0,
+  "combatPromptScale": 1.49,
+  "controlPanelPosition": {
+    "x": -1,
+    "y": -1
+  },
+  "globalOpacity": 1,
+  "hideMapHexGrid": true,
+  "hideMapRegionLines": true,
+  "launchOptions": {
+    "borderless": true,
+    "fps60": true
+  },
+  "mapFrontlineStrengthPercent": 10,
+  "mapPaintStrengthPercent": 10,
+  "sfxVolume": 0.3,
+  "showOverlay": true,
+  "uiScale": 1,
+  "weather": {
+    "audio": {
+      "enabled": true,
+      "fadeMilliseconds": 2000,
+      "fogPercent": 25,
+      "masterPercent": 70,
+      "nightPercent": 30,
+      "rainPercent": 25,
+      "snowPercent": 35
+    },
+    "blizzardDensityPercent": 255,
+    "blizzardSpeedPercent": 200,
+    "enabled": true,
+    "fog": {
+      "day_fog": {
+        "instances": 1,
+        "rgba": [
+          232,
+          230,
+          212,
+          175
+        ],
+        "scale": 2
+      },
+      "night_fog": {
+        "instances": 1,
+        "rgba": [
+          234,
+          115,
+          105,
+          100
+        ],
+        "scale": 2
+      },
+      "sight_radius": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "sight_threshold": [
+        70,
+        80,
+        90
+      ]
+    },
+    "informationFog": false,
+    "mode": 0,
+    "nativeWinterNight": true,
+    "nightIgnitionPercent": 150,
+    "nightPreset": 0,
+    "nightStrengthPercent": 65,
+    "rainSnowFireDamagePercent": 50,
+    "rainSnowIgnitionPercent": 50,
+    "rules": {
+      "durationTurns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "heavySnowDurationTurns": 3,
+      "heavySnowMoveReductionPercent": 20,
+      "heavySnowNightProbabilityPercent": 0,
+      "heavySnowProbabilityPercent": 15,
+      "probabilityPercent": [
+        15,
+        15,
+        0,
+        50
+      ],
+      "snowMoveReductionPercent": 20,
+      "snowNightProbabilityPercent": 0,
+      "version": 3
+    },
+    "snowFogSpeedMultiplier": 3,
+    "visualEffectsDisabled": false
+  }
+}

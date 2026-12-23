@@ -1,0 +1,29 @@
+{
+  "Year": 220,
+  "Mode": 0,
+  "Candidates": [
+    {"ID": 1, "Born": 182, "Leadership": 92, "Strength": 84, "Intelligence": 76, "Politics": 53, "Charm": 61, "Merit": 135, "TrainingTrait": true},
+    {"ID": 2, "Born": 192, "Leadership": 72, "Strength": 87, "Intelligence": 45, "Politics": 55, "Charm": 74, "Merit": 80, "RecruitTrait": true},
+    {"ID": 3, "Born": 169, "Leadership": 61, "Strength": 59, "Intelligence": 91, "Politics": 94, "Charm": 71, "Merit": 140},
+    {"ID": 4, "Born": 188, "Leadership": 79, "Strength": 81, "Intelligence": 70, "Politics": 72, "Charm": 62, "Merit": 110}
+  ],
+  "City": {"Capacity": 40000, "Troops": 24000, "RecruitID": 0, "TrainingID": 0},
+  "Alliance": {
+    "Forces": [{"ID": 1, "Cities": 12}, {"ID": 2, "Cities": 7}, {"ID": 3, "Cities": 4}],
+    "From": 1, "To": 3, "FromPlayer": false, "ToPlayer": false, "Day": 230,
+    "CommonEnemy": true, "BaseChance": 80
+  },
+  "Garrison": {
+    "Stock": 24000, "Native": 5000, "Radius": 4, "LocalKnown": true,
+    "LocalInterception": false, "TreatyFloor": true,
+    "Attackers": [{"Distance": 2, "Troops": 8500},{"Distance": 5, "Troops": 6200}]
+  },
+  "Cohort": {
+    "Player": true, "Main": false, "LeaderAffinity": 70,
+    "Members": [
+      {"Months": 24, "Affinity": 82, "Bond": "like", "Dislike": false},
+      {"Months": 48, "Affinity": 70, "Bond": "sworn", "Dislike": false},
+      {"Months": 6, "Affinity": 110, "Bond": "none", "Dislike": false}
+    ]
+  }
+}

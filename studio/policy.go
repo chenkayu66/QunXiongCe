@@ -25,11 +25,7 @@ func formation(fighting, army, fort, target bool, nearest int) int {
 
 // DL3 拒绝记录的单向冷却。调用者负责选出提议方对应的记录。
 func cooldown(from, to, recorded int, valid bool, then, now uint32) uint32 {
-	force := func(i int) bool { return i > 0 && i <= 51 && (i < 46 || i > 50) }
-	if !valid || !force(from) || !force(to) || from == to || recorded != to || now < then || now-then >= 180 {
-		return 0
-	}
-	return 180 - (now - then)
+	return rules.RefusalDays(from, to, recorded, valid, then, now)
 }
 
 type example struct {

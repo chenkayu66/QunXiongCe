@@ -1,93 +1,101 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>群雄策 · 方案编辑器</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#242f2c;font:15px/1.55 "Microsoft YaHei",sans-serif}main,header>div{width:min(1180px,94%);margin:auto}header{background:#143d38;color:#fffaf0;padding:22px 0;border-bottom:3px solid #b59760}header>div,.row,nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header small{color:#e4cda0;letter-spacing:2px}h1,h2,h3{margin:0;font-family:SimSun,serif}h1{font-size:30px}h2{font-size:21px}h3{margin:22px 0 8px;color:#794530}button,select,input{font:inherit;color:inherit;border:1px solid #c7cdc6;border-radius:5px;padding:8px 12px;background:#fff}button{cursor:pointer;color:#13493e;font-weight:600}button:hover{border-color:#287364;background:#edf5ef}button:disabled{opacity:.6;cursor:default}.save{background:#b44a30;border-color:#b44a30;color:white}.save:hover{background:#90341f}.push{margin-left:auto}.bar{padding:14px 0;position:sticky;top:0;background:#f6f3eb;z-index:1}.bar input{flex:1;min-width:160px}.bar select{max-width:240px}nav{margin:18px 0 4px}nav button{border-radius:20px;padding:5px 15px}nav .on{background:#194e45;color:white;border-color:#194e45}small,p{color:#5d6c65}p{margin:5px 0;font-size:14px}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}article,details{background:#fffef9;padding:17px;border:1px solid #e1ded2;border-radius:8px;min-width:0}article.changed{border-left:4px solid #b44a30}article input{width:132px}article select,article input{margin-left:auto}article small{overflow-wrap:anywhere}article:only-child{grid-column:1/-1}strong{font-size:16px}#status{color:#803b21;overflow-wrap:anywhere}#status:empty{display:none}details{margin-top:16px}summary{cursor:pointer;color:#195247;font-weight:bold}#inputs{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(208px,1fr));margin:12px 0}label{display:flex;align-items:center;justify-content:space-between}label input{width:124px;font-variant-numeric:tabular-nums}label input[type=checkbox]{width:18px;height:18px}#result{white-space:pre-wrap;margin:10px 0;font-weight:bold;color:#15554a}footer{margin:30px 0;color:#58675d}button.reset{padding:2px 7px;font-size:13px}.id{font:12px monospace;color:#728079}#summary{padding:0 0 6px}@media(max-width:760px){section{grid-template-columns:1fr}.push{margin-left:0}header>div>div{width:100%}.bar{position:static}.bar select{max-width:100%}article .row{gap:6px}h1{font-size:24px}}
-</style>
-<header><div><div><small>群雄策　 /　3.17　R4</small><h1>方案编辑器</h1></div>
-<button class="push" id="base">随包方案</button><button id="open">打开方案或个性表</button><input id="file" type="file" accept=".ckyai,.ini" hidden>
-<button class="save" id="save" disabled>导出副本</button></div></header>
-<main><details id="lab"><summary>规则试算　·　阵形、征兵、暴击与外交冷却</summary>
-<p>使用当前参数试算。阵形采用 ACT1 意向编号，不检查是否学会。距离 −1 表示未知。编号 0 表示暂不选择，1 为鱼鳞，5 为鹤翼。外交试算按 DL3 的 180 天拒绝冷却，与“外交失败记忆天数”选项分开。爵位 1 为皇帝，9 为无爵位，10 为天公将军。</p>
-<div id="inputs"></div><button id="calc">按当前方案试算</button><div id="result" role="status"></div></details>
-<nav id="nav"></nav><div class="bar"><input id="search" type="search" placeholder="搜索全部分类的名称、说明或 ID" aria-label="搜索参数">
-<select id="section" aria-label="分组"></select><button id="modified">只看改动</button><button id="reset">撤销全部改动</button></div>
-<div id="status" role="alert"></div><div id="summary"></div><div id="cards"></div>
-<footer>仅在本机处理。导出文件后请自行保留原方案。个性表仅列出能识别的现有绑定，可改数值，保留原条件和其他行。关闭终端将结束本次服务。</footer></main>
-<script>
-const $=id=>document.getElementById(id)
-const el=(tag,text,cls)=>{let n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
-let doc={File:'',INI:false},source='',all=[],cat='',changes={},modified=false
-const example={Ability:['战法能力',97,0,1000],Control:['控制力',80,0,500],Cities:['直辖城数',13,0,51],Rank:['爵位序号',9,1,10],Current:['本城兵力',20000],Total:['势力兵力',140000],Capacity:['本城上限',80000],Days:['拒绝后天数',30],Distance:['最近敌距',8,-1,500],Fight:['已交战',false],Army:['与敌军交战',false],Fort:['与城关交战',false],Target:['目标为敌城关',false]}
-for(let [k,[title,v,min=0,max=500000000]] of Object.entries(example)){
- let label=el('label',title),x=el('input');x.id=k
- if(typeof v==='boolean'){x.type='checkbox';x.checked=v}else{x.type='number';x.min=min;x.max=max;x.value=v;x.required=true}
- x.oninput=()=>$('result').textContent='';label.append(x);$('inputs').append(label)
-}
-const message=t=>$('status').textContent=t
-async function api(Operation,d=doc,Changes=changes,Example={}){
- let r=await fetch('/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d,Changes,Example,Operation})})
- if(!r.ok)throw Error(await r.text());return Operation==='export'?r.blob():r.json()
-}
-function clearOK(){return !Object.keys(changes).length||confirm('放弃尚未导出的改动？')}
-async function load(d,name){
- try{let data=await api('open',d,{});if(!clearOK())return
- doc=d;all=data;source=name;cat='';changes={};modified=false;$('search').value='';$('lab').hidden=d.INI;$('result').textContent='';$('save').disabled=false;message('');filters()
- }catch(e){message(e.message)}
-}
-function filters(){
- let nav=$('nav');nav.replaceChildren()
- for(let key of ['',...new Set(all.map(x=>x.category))]){
- let b=el('button',(key||'全部')+' · '+all.filter(x=>!key||key===x.category).length,key===cat?'on':'')
- b.onclick=()=>{cat=key;$('search').value='';filters()};nav.append(b)}
- let s=$('section');s.replaceChildren(new Option('全部分组',''))
- for(let k of new Set(all.filter(x=>!cat||cat===x.category).map(x=>x.section)))s.add(new Option(k,k))
- render()
-}
-function summary(){
- $('summary').textContent=source+'　·　显示 '+document.querySelectorAll('article').length+' / '+all.length+' 项　·　已改 '+Object.keys(changes).length+' 项'
- $('modified').textContent=modified?'显示全部项':'只看改动'
-}
-function render(){
- let q=$('search').value.toLowerCase().trim(),group=$('section').value,cards=$('cards');cards.replaceChildren()
- let section,last=''
- for(let x of all){
- if(cat&&x.category!==cat||group&&x.section!==group||modified&&!Object.hasOwn(changes,x.id)||q&&![x.label,x.description,x.section,x.id].join(' ').toLowerCase().includes(q))continue
- let title=x.category+'　/　'+x.section
- if(last!==title){last=title;section=el('section');cards.append(el('h3',title),section)}
- let card=el('article'),row=el('div',undefined,'row'),isBool=x.type==='bool',input=el(isBool?'select':'input')
- let value=Object.hasOwn(changes,x.id)?changes[x.id]:x.current
- if(isBool){input.add(new Option('启用','true'));input.add(new Option('关闭','false'))}
- else{input.type='number';input.required=true;if(x.min!=null)input.min=x.min;if(x.max!=null)input.max=x.max}
- input.value=value??'';input.disabled=x.apply_mode==='fixed';input.setAttribute('aria-label',x.label)
- let reset=el('button','还原','reset');reset.disabled=input.disabled;reset.onclick=()=>{input.value=x.current;input.oninput();if(modified)render()}
- card.classList.toggle('changed',Object.hasOwn(changes,x.id))
- input.oninput=()=>{let v=isBool?input.value==='true':input.value===''?null:Number(input.value)
- if(v===x.current)delete changes[x.id];else changes[x.id]=v
- card.classList.toggle('changed',v!==x.current);message('');$('result').textContent='';summary()}
- row.append(el('strong',x.label),input,reset)
- let hint=isBool?(x.current?'启用':'关闭'):x.current+(x.unit||'')
- if(!isBool&&x.min!=null)hint+='　范围 '+x.min+' ～ '+x.max
- card.append(row,el('small','打开时 '+hint+(input.disabled?'　固定值':'')),el('p',x.description||''),el('small',x.id,'id'));section.append(card)
- }
- summary();if(!cards.childElementCount)cards.append(el('p','没有匹配项，请切换分组或清空搜索。'))
-}
-$('section').onchange=render;$('search').oninput=()=>{if(cat||$('section').value){cat='';filters()}else render()}
-$('modified').onclick=()=>{modified=!modified;render()}
-$('reset').onclick=()=>{if(clearOK()){changes={};modified=false;message('');$('result').textContent='';render()}}
-$('open').onclick=()=>$('file').click()
-$('file').onchange=async e=>{
- let f=e.target.files[0];e.target.value='';if(!f)return
- if(!f.size||f.size>2097152)return message('请选择非空且不超过 2 MiB 的文件')
- let reader=new FileReader();reader.onload=()=>load({File:reader.result.split(',')[1],INI:/\.ini$/i.test(f.name)},f.name)
- reader.onerror=()=>message('文件读取失败');reader.readAsDataURL(f)
-}
-$('base').onclick=()=>load({File:'',INI:false},'随包默认方案')
-$('calc').onclick=async()=>{let ex={};for(let k in example){let n=$(k);if(!n.reportValidity())return;ex[k]=n.type==='checkbox'?n.checked:Number(n.value)}
- try{let r=await api('preview',doc,changes,ex);$('result').textContent=Object.entries(r).map(([k,v])=>k+'　'+v).join('\n')}catch(e){$('result').textContent=e.message}}
-$('save').onclick=async()=>{
- let a=el('a');a.download=doc.INI?'CKY_personality_effects-edited.ini':'QXC-3.17-edited.ckyai'
- try{a.href=URL.createObjectURL(await api('export'));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);message('已生成副本，请检查下载目录。')}catch(e){message(e.message)}
-}
-$('base').click()
-</script></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>群雄策 · 社区开发版</title>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<header>
+ <div class="mast wrap">
+  <div class="brand"><b>策</b><div><h1>群雄策</h1><small>3.17　/　R4　社区开发版</small></div></div>
+  <nav aria-label="工作区">
+   <button data-goto="settings">参数方案</button><button data-goto="scenario">剧本表</button><button data-goto="decisions">AI 试算</button>
+  </nav>
+  <span class="local">●　仅本机运行</span>
+ </div>
+</header>
+<main class="wrap">
+ <div id="notice" role="alert" hidden></div>
+ <section id="settings">
+  <div class="bar">
+   <div><h2>参数方案</h2><p id="source">正在读取随包参数…</p></div>
+   <div class="buttons">
+    <button id="base">核心默认</button><button id="full">含界面与天气</button>
+    <input type="file" id="file" accept=".ckyai,.ini" hidden><button id="open">打开方案或个性表</button>
+    <button class="primary" id="save" disabled>导出副本</button>
+   </div>
+  </div>
+  <div class="bar filters">
+   <input type="search" id="search" maxlength="110" aria-label="搜索全部分类" placeholder="搜索参数名、说明或 ID">
+   <div class="buttons"><button id="changed">只看改动</button><button id="clear">撤销全部</button><span class="count" id="stats"></span></div>
+  </div>
+  <div class="work">
+   <aside id="categories" aria-label="分类"></aside>
+   <div class="content">
+    <h3 id="title"></h3><p id="sub"></p><div class="chips" id="groups"></div>
+    <div class="paper" id="cards"></div><div id="pages" class="pager"></div>
+   </div>
+  </div>
+  <details id="simple"><summary>快速试算　·　阵形、暴击、征兵、军团与拒绝冷却</summary>
+   <p>沿用当前方案。最近敌距填 −1 表示未知。阵形编号只表示意向，0 表示未选取。拒绝冷却采用 DL3 的单向 180 天规则。</p>
+   <div id="basic" class="formgrid"></div><button id="quick" class="primary">按当前方案试算</button><div id="sample" class="answer" role="status"></div>
+  </details>
+ </section>
+ <section id="scenario" hidden>
+  <div class="bar">
+   <div><h2>剧本表</h2><p id="sheetName">支持共享剧本 15 类、正式剧本 5 类</p></div>
+   <div class="buttons"><input type="file" id="csvfile" accept=".csv" hidden><button id="openSheet">打开原始 CSV</button><button class="primary" id="saveSheet" disabled>导出增量 CSV</button></div>
+  </div>
+  <div id="sheetIntro" class="paper intro">
+   <h3>用原版编辑器导出的表格改剧本</h3>
+   <ol><li>在剧本编辑器 4.65-AUD28 中打开自有剧本副本，进入目标页，导出 Unicode CSV。</li>
+    <li>在这里打开完整原表，选择要改的列。支持按编号、名称查找和勾选批量修改。</li>
+    <li>导出后回到同一剧本、同一页导入增量表，预览改动，再另存一份新剧本。</li></ol>
+   <p>可编辑武将基本信息、技能、关系、城市、个性和共享表等。正式剧本的宝物页暂未支持。</p>
+   <p>只写改过的数值。名称和未改的项目留空是正常现象。请勿调换列、用表格软件另存或把增量表当作完整原表。</p>
+  </div>
+  <div id="sheetEditor" hidden>
+   <div class="bar filters"><input type="search" id="lookup" placeholder="编号或名称" aria-label="按编号或名称查找">
+    <label>数值列 <select id="column"></select></label>
+    <div class="buttons"><button id="review">核对改动</button><button id="undoCSV">撤销全部</button></div>
+   </div>
+   <div class="bar"><span id="sheetStats" class="count"></span><div class="buttons" id="batch">
+    <button id="markPage">选中本页</button><button id="unmark">清空选择</button>
+    <select id="method" aria-label="批量操作"><option value="replace">改为</option><option value="add">加减</option></select>
+    <input type="number" id="batchValue" aria-label="批量数值" required placeholder="数值">
+    <button id="applyBatch">应用于选中行</button><button hidden id="transfer">选入 AI 试算</button></div>
+   </div>
+   <div class="paper scroll" id="grid"></div><div class="pager" id="csvPages"></div>
+   <p id="sheetHint"></p><p>增量表只能导入对应的剧本和页面。实际规则、引用关系及关联字段仍应在原编辑器中核对。</p>
+  </div>
+ </section>
+ <section id="decisions" hidden>
+  <div class="bar"><div><h2>AI 试算</h2><p id="scenarioSource"></p></div>
+   <div class="buttons"><button id="restoreStudy">恢复示例</button><button id="downloadStudy">保存输入 JSON</button><button id="compute" class="primary">计算决策</button></div>
+  </div>
+  <p>以下输入为可修改的演示情境。试算使用参数方案中的年龄开关、募兵能力和班底设置。其余判断按下方输入计算，不连接游戏。</p>
+  <div class="paper study">
+   <div class="bar"><h3>人事与内政</h3><button id="addOfficer">添加候选人</button></div>
+   <p id="officerNote"></p><div class="scroll" id="roster"></div>
+   <div class="formgrid" id="city"></div>
+   <p>仅添加已确认具备任职资格的在城武将。年份或生年填 0 跳过年龄计算，现任编号填 0 表示空缺。“额外”指额外内政名额。</p>
+   <div class="answer" id="posts"></div>
+  </div>
+  <div class="two">
+   <div class="paper study"><h3>军事留守</h3><div class="formgrid" id="defense"></div><div id="budget" class="answer"></div></div>
+   <div class="paper study"><h3>结盟判断</h3><div class="formgrid" id="alliance"></div><div id="deal" class="answer"></div></div>
+  </div>
+  <div class="paper study">
+   <h3>军团班底</h3>
+   <p>单独试算三名成员对都督的支持。共事按已满月份填写，亲爱和厌恶均从成员的角度判断。未在方案适用范围内的军团仍显示稳定度，实际加成为零。</p>
+   <div class="formgrid" id="scope"></div>
+   <div class="scroll" id="ties"></div><div class="answer" id="support"></div>
+  </div>
+  <div class="buttons end"><button class="primary" id="computeAgain">重新计算</button></div>
+ </section>
+</main>
+<footer class="wrap">群雄策 MOD　·　离线开发工具　/　原文件不会自动覆盖，关闭终端结束服务。</footer>
+<script src="/workbench.js"></script>
+</body></html>
