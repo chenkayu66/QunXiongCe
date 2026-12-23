@@ -1,8 +1,8 @@
 # 群雄策 · 社区开发版
 
-**《三国志14》群雄策 MOD 3.17 / S3170.1-R4　｜　第三批私有审阅稿**
+**《三国志14》群雄策 MOD 3.17 / S3170.1-R4　｜　社区开发工具与部分玩法源码**
 
-给想继续改《群雄策》的玩家和开发者。这个仓库可以独立编译一套本机编辑器，也能单独修改、测试部分玩法算法。原作者署名和分发许可仍待确认，当前版本请勿转发。
+给想继续改《群雄策》的玩家和开发者。这个仓库可以独立编译一套本机编辑器，也能单独修改、测试部分玩法算法。[下载 Windows 版编辑器](https://github.com/chenkayu66/QunXiongCe/releases/latest) · [下载源码 ZIP](https://github.com/chenkayu66/QunXiongCe/archive/refs/heads/main.zip) · [提交反馈](https://github.com/chenkayu66/QunXiongCe/issues)
 
 | 你想做的事 | 从哪里开始 | 结果 |
 |---|---|---|
@@ -45,3 +45,4 @@ go build -trimpath -o QXC-Studio.exe ./studio
 | 其他独立模块 | [天气显示](weatherui/) · [音量](audio/) · [位图请求队列](bitmapjobs/) |
 
 [版本与已知问题](HISTORY.md) · [署名、分支与维护](NOTICE.md)
+
