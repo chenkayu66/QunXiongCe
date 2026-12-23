@@ -1,0 +1,30 @@
+--- a/source/UI/weather_effects79.go
++++ b/source/UI/weather_effects79.go
+@@ -81,8 +81,10 @@
+ 			if count == 0 {
+ 				return nil
+ 			}
++			out = make([]weatherui.Command, 0, count+1)
+ 			fill([4]float32{.87, .90, .92, 1}, .035)
+ 		} else {
++			out = make([]weatherui.Command, 0, count+1)
+ 			fill([4]float32{.39, .46, .52, 1}, .045)
+ 		}
+ 		// Constant counts are also constant at different monitor DPI settings.
+@@ -125,7 +127,15 @@
+ 				kind = current
+ 			}
+ 		}
+-		out = append(out, weatherAtmosphereScene95(kind, w, h, seconds, d.Atmosphere79[i].Value(now), nightPreset, d.Config)...)
++		layer := weatherAtmosphereScene95(kind, w, h, seconds, d.Atmosphere79[i].Value(now), nightPreset, d.Config)
++		if len(layer) == 0 {
++			continue
++		}
++		if len(out) == 0 {
++			out = layer
++		} else {
++			out = append(out, layer...)
++		}
+ 	}
+ 	return out
+ }
